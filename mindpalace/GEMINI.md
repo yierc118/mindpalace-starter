@@ -1,10 +1,11 @@
-# Gemini / Antigravity Instructions for Mindpalace
+# Gemini Instructions for Mindpalace
 
-Read AGENTS.md first for vault structure, two-zone philosophy, and wikilink conventions.
+Read AGENTS.md first for vault structure and search philosophy.
 
 ## MCP Server
 
 The mindpalace MCP server runs as an HTTP daemon. Start it with:
+
 ```bash
 npm run mcp:daemon   # starts on http://localhost:3721
 ```
@@ -20,7 +21,7 @@ Find relevant documents in the vault by natural language query.
   "jsonrpc": "2.0", "id": 1, "method": "tools/call",
   "params": {
     "name": "search_knowledge",
-    "arguments": { "query": "real-time GCP pipeline", "domain": "gcp", "limit": 5 }
+    "arguments": { "query": "your search query here", "domain": "ai", "limit": 5 }
   }
 }
 ```
@@ -33,7 +34,7 @@ Fetch full content of a document found via search.
   "jsonrpc": "2.0", "id": 2, "method": "tools/call",
   "params": {
     "name": "get_document",
-    "arguments": { "vault_path": "gcp/web/real-time-analytics.md" }
+    "arguments": { "vault_path": "ai/some-article.md" }
   }
 }
 ```
@@ -45,7 +46,7 @@ Add a web page to the vault on demand (takes ~30s).
   "jsonrpc": "2.0", "id": 3, "method": "tools/call",
   "params": {
     "name": "ingest_url",
-    "arguments": { "url": "https://cloud.google.com/architecture/...", "domain": "gcp" }
+    "arguments": { "url": "https://example.com/article", "domain": "ai" }
   }
 }
 ```
@@ -57,49 +58,48 @@ Process a PDF already in `mindpalace/inbox/` (takes ~60s).
   "jsonrpc": "2.0", "id": 4, "method": "tools/call",
   "params": {
     "name": "ingest_pdf",
-    "arguments": { "inbox_path": "my-paper.pdf", "domain": "gcp" }
+    "arguments": { "inbox_path": "my-paper.pdf", "domain": "work" }
   }
 }
 ```
 
 ### set_context
-Set active project context (persists 30 min).
+Set active project context (persists 30 min of inactivity).
 ```json
 {
   "jsonrpc": "2.0", "id": 5, "method": "tools/call",
   "params": {
     "name": "set_context",
-    "arguments": { "project_description": "building a real-time analytics platform on GCP" }
+    "arguments": { "project_description": "describe what you are working on" }
   }
 }
 ```
 
 ### ingest_youtube
-Fetch a YouTube video transcript and metadata, save to vault, and reindex (~2–5 min for reindex).
+Fetch a YouTube video transcript and save to vault (~2–5 min for reindex).
 ```json
 {
   "jsonrpc": "2.0", "id": 6, "method": "tools/call",
   "params": {
     "name": "ingest_youtube",
-    "arguments": { "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "domain": "ai" }
+    "arguments": { "url": "https://www.youtube.com/watch?v=VIDEO_ID", "domain": "ai" }
   }
 }
 ```
-Returns: saved file path. `domain` defaults to `"general"` if omitted.
 
 ### ingest_granola
-Save a meeting transcript to the vault. Bring transcript content from any source — Granola, Fireflies, or manual paste.
+Save a meeting transcript to the vault from any source.
 ```json
 {
   "jsonrpc": "2.0", "id": 7, "method": "tools/call",
   "params": {
     "name": "ingest_granola",
     "arguments": {
-      "title": "Weekly GCP architecture review",
-      "date": "2026-05-08",
-      "transcript": "Alice: Let's discuss the BigQuery setup...",
+      "title": "Weekly team sync",
+      "date": "2026-05-12",
+      "transcript": "Alice: Let's review last week...",
       "participants": ["Alice", "Bob"],
-      "summary": "Reviewed BigQuery partitioning strategy."
+      "summary": "Reviewed priorities for the week."
     }
   }
 }
@@ -109,12 +109,11 @@ Returns: saved file path in `mindpalace/meetings/`.
 ## Recommended Workflow
 
 1. `set_context` — tell the vault what you are working on
-2. `search_knowledge` — find relevant architectures or notes
+2. `search_knowledge` — find relevant documents
 3. `get_document` — read a full document before referencing it
-4. Follow `[[wikilinks]]` to related pages via further `get_document` calls
 
 ## Vault Path
 
-`/Users/yiercao/Vibe_Coding/Personal_Wiki/mindpalace/`
+Set `MINDPALACE_PATH` in your `.env` to the absolute path of the `mindpalace/` folder.
 
 If the HTTP daemon is not running, read vault files directly using file access tools.
