@@ -5,15 +5,10 @@ const SKIP_FILES = new Set(['CLAUDE.md', 'AGENTS.md', 'GEMINI.md', 'log.md', 'RE
 const SKIP_DIRS = new Set(['.obsidian', '_sources', 'inbox'])
 const LARGE_THRESHOLD = 50
 
-const SECTION_LABELS: Record<string, string> = {
-  gcp: 'GCP',
-  ai: 'AI',
-}
-
 function sectionLabel(dirKey: string): string {
   return dirKey
     .split('/')
-    .map(p => SECTION_LABELS[p] ?? (p.charAt(0).toUpperCase() + p.slice(1)))
+    .map(p => p.charAt(0).toUpperCase() + p.slice(1))
     .join(' / ')
 }
 

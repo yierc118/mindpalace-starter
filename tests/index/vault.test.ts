@@ -95,7 +95,7 @@ describe('buildIndex', () => {
     expect(content).toContain('Real')
   })
 
-  it('applies GCP and AI abbreviation labels', async () => {
+  it('applies title-case labels derived from directory names', async () => {
     await mkdir(join(tmp, 'gcp', 'services'), { recursive: true })
     await mkdir(join(tmp, 'ai', 'video'), { recursive: true })
     await writeFile(join(tmp, 'gcp', 'services', 'BigQuery.md'), '---\ntitle: BigQuery\n---')
@@ -104,8 +104,8 @@ describe('buildIndex', () => {
     await buildIndex(tmp)
 
     const content = await readFile(join(tmp, '_index.md'), 'utf-8')
-    expect(content).toContain('## GCP / Services')
-    expect(content).toContain('## AI / Video')
+    expect(content).toContain('## Gcp / Services')
+    expect(content).toContain('## Ai / Video')
   })
 })
 
