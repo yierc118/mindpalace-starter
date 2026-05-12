@@ -10,7 +10,7 @@ import FirecrawlApp from '@mendable/firecrawl-js'
 import { readWorkingMemory, writeWorkingMemory, addRecentQuery, addRecentPath } from './working-memory.js'
 import { searchSupabase } from './supabase-search.js'
 import { generateFrontMatter, slugify, today, writeMarkdownFile } from '../utils/markdown.js'
-import { injectWikilinks } from '../crawl/wikilink.js'
+import { loadConfig } from '../utils/config.js'
 import { ingestPdf } from '../ingest/pdf.js'
 import { ingestYoutube } from '../ingest/youtube.js'
 import { saveGranolaTranscript } from '../ingest/granola.js'
@@ -25,6 +25,8 @@ const HTTP_PORT = parseInt(process.env.MCP_HTTP_PORT ?? '3721')
 const isHttp = process.argv.includes('--http')
 
 function createServer(): McpServer {
+  const config = loadConfig()
+  const defaultDomain = config.defaultDomain
   const server = new McpServer({ name: 'mindpalace', version: '2.0.0' })
 
   server.tool(
@@ -75,7 +77,7 @@ function createServer(): McpServer {
     'Scrape a single URL, save it as a vault document, and reindex. WARNING: reindex re-syncs all vault documents to Supabase — expect 2–5 minutes. Returns the saved file path.',
     {
       url: z.string().url().describe('URL to scrape and ingest'),
-      domain: z.string().default('gcp').describe('Vault domain to file it under, e.g. "gcp"'),
+      domain: z.string().optional().describe('Vault domain to file it under. Defaults to your configured defaultDomain.'),
     },
     async ({ url, domain }) => {
       try {
@@ -83,21 +85,19 @@ function createServer(): McpServer {
         const result = await app.scrapeUrl(url, { formats: ['markdown'], onlyMainContent: true })
         if (!result.success) throw new Error(`Scrape failed: ${(result as { error?: string }).error}`)
         const title = (result.metadata as { title?: string })?.title ?? 'Untitled'
-        const resolvedDomain = domain ?? 'gcp'
-        const outputPath = resolvedDomain === 'gcp'
-          ? join(vaultPath, resolvedDomain, 'web', `${slugify(title)}.md`)
-          : join(vaultPath, resolvedDomain, `${slugify(title)}.md`)
+        const resolvedDomain = domain ?? defaultDomain
+        const outputPath = join(vaultPath, resolvedDomain, `${slugify(title)}.md`)
         const frontMatter = generateFrontMatter({
           title,
           source: url,
           source_type: 'web',
-          domain: domain ?? 'gcp',
+          domain: resolvedDomain,
           category: 'Manual ingestion',
-          cloud_provider: domain === 'gcp' ? ['gcp'] : [],
+          cloud_provider: [],
           tags: [],
           ingested_at: today(),
         })
-        await writeMarkdownFile(outputPath, `${frontMatter}\n\n# ${title}\n\n${injectWikilinks(result.markdown ?? '')}`)
+        await writeMarkdownFile(outputPath, `${frontMatter}\n\n# ${title}\n\n${result.markdown ?? ''}`)
         reindexInBackground()
         return { content: [{ type: 'text' as const, text: `Saved to ${outputPath}. Reindex running in background.` }] }
       } catch (err) {
@@ -111,12 +111,12 @@ function createServer(): McpServer {
     'Process a PDF from the inbox/ folder, extract and structure content, and reindex. WARNING: reindex re-syncs all vault documents to Supabase — expect 2–5 minutes total. Returns the saved file path.',
     {
       inbox_path: z.string().describe('Filename within mindpalace/inbox/, e.g. "my-paper.pdf"'),
-      domain: z.string().default('gcp').describe('Vault domain, e.g. "gcp"'),
+      domain: z.string().optional().describe('Vault domain. Defaults to your configured defaultDomain.'),
     },
     async ({ inbox_path, domain }) => {
       try {
         const fullPath = join(vaultPath, 'inbox', inbox_path)
-        const outputPath = await ingestPdf(fullPath, domain ?? 'gcp')
+        const outputPath = await ingestPdf(fullPath, domain ?? defaultDomain)
         reindexInBackground()
         return { content: [{ type: 'text' as const, text: `PDF processed and saved to ${outputPath}. Reindex running in background.` }] }
       } catch (err) {
@@ -143,11 +143,11 @@ function createServer(): McpServer {
     'Fetch a YouTube video transcript and metadata, save to vault, and reindex. Requires YOUTUBE_API_KEY. Returns the saved file path. WARNING: reindex re-syncs all vault documents to Supabase — expect 2–5 minutes.',
     {
       url: z.string().url().describe('YouTube video URL'),
-      domain: z.string().default('general').describe('Vault domain, e.g. "gcp", "ai". Default: "general"'),
+      domain: z.string().optional().describe('Vault domain. Defaults to your configured defaultDomain.'),
     },
     async ({ url, domain }) => {
       try {
-        const outputPath = await ingestYoutube(url, domain ?? 'general')
+        const outputPath = await ingestYoutube(url, domain ?? defaultDomain)
         reindexInBackground()
         return { content: [{ type: 'text' as const, text: `Saved to ${outputPath}. Reindex running in background.` }] }
       } catch (err) {
