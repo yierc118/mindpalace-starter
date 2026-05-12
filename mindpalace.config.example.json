@@ -1,0 +1,13 @@
+{
+  "domains": ["ai", "work", "personal", "meetings"],
+  "defaultDomain": "general",
+  "synthesize": {
+    "inputDomains": ["meetings", "ai", "work"],
+    "windowDays": 30
+  },
+  "crawl": {
+    "url": "https://docs.example.com",
+    "domain": "ai",
+    "limit": 500
+  }
+}
