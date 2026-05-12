@@ -103,7 +103,7 @@ Example: ["claude-code","agentic-ai","developer-tools","anthropic","software-eng
   }
 }
 
-export async function ingestYoutube(url: string, domain = 'general'): Promise<string> {
+export async function ingestYoutube(url: string, domain: string): Promise<string> {
   const video = await fetchYoutubeVideo(url)
   const [tags, structured] = await Promise.all([
     generateTags(video.title, video.transcriptText),

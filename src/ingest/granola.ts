@@ -2,7 +2,7 @@ import { join } from 'path'
 import { structureWithHaiku } from '../utils/haiku.js'
 import { generateFrontMatter, slugify, today, writeMarkdownFile } from '../utils/markdown.js'
 import { logIngestion } from '../utils/logger.js'
-import { loadConfig } from '../utils/config.ts'
+import { loadConfig } from '../utils/config.js'
 
 const vaultPath = process.env.MINDPALACE_PATH ?? './mindpalace'
 
