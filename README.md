@@ -8,6 +8,34 @@ An AI-powered personal knowledge base. Ingest anything — URLs, PDFs, YouTube v
 
 Mindpalace has three layers:
 
+```mermaid
+flowchart TD
+    subgraph ING["① Ingestion Pipeline"]
+        direction LR
+        inbox["📄 Inbox Watcher<br/>PDFs · Images"]
+        url["🌐 ingest_url<br/>Firecrawl"]
+        yt["▶ ingest_youtube<br/>Transcript + meta"]
+        mtg["🎙 ingest_granola<br/>Meeting transcripts"]
+        crawl["🕸 Bulk Crawl<br/>domain/web/"]
+        absorb["♻ Absorb weekly · Synthesize monthly<br/>→ patterns/"]
+        inbox & url & yt & mtg & crawl --> absorb
+    end
+
+    subgraph VAULT["② Vault / Storage Layer"]
+        md["📁 Local Markdown<br/>Source of truth · git-versionable"]
+        supa["☁ Supabase pgvector<br/>Cloud semantic search"]
+        qmd["🔍 QMD (optional)<br/>Local hybrid BM25 + LLM rerank"]
+    end
+
+    subgraph IFACE["③ Interface Layer"]
+        obsidian["🔮 Obsidian<br/>Human · Graph · Backlinks · Wiki"]
+        mcp["⚡ MCP Server<br/>Agent · search_knowledge · ingest_* · set_context"]
+    end
+
+    ING --> VAULT
+    VAULT --> IFACE
+```
+
 ### Ingestion Pipeline
 
 Content enters the vault through multiple paths:

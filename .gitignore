@@ -18,6 +18,7 @@ mindpalace/.obsidian/
 .firecrawl/
 .mcp-debug.sh
 tmp/
+docs/visuals/
 mindpalace/general/
 .superpowers/
 mindpalace.config.json
