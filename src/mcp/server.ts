@@ -34,7 +34,7 @@ function createServer(): McpServer {
     'Semantic search across the mindpalace vault. Returns ranked results with title, vault_path, and content snippet.',
     {
       query: z.string().describe('Natural language search query'),
-      domain: z.string().optional().describe('Filter by domain, e.g. "gcp"'),
+      domain: z.string().optional().describe('Filter by domain, e.g. "ai"'),
       // Zod v4: .default() must come before .optional() — default alone makes the field optional
       limit: z.number().int().min(1).max(20).default(5),
     },
@@ -59,7 +59,7 @@ function createServer(): McpServer {
     'get_document',
     'Get the full markdown content of a vault document by its vault_path.',
     {
-      vault_path: z.string().describe('Relative path within the vault, e.g. "gcp/web/bigquery.md"'),
+      vault_path: z.string().describe('Relative path within the vault, e.g. "ai/some-article.md"'),
     },
     async ({ vault_path }) => {
       addRecentPath(vault_path).catch(() => {})
