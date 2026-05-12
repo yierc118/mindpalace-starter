@@ -5,10 +5,9 @@ import { structureWithSonnet } from '../utils/haiku.js'
 import { logIngestion } from '../utils/logger.js'
 import { isWithinWindow, mergeOrCreatePattern, updateSourceRelated, type Theme } from '../absorb/index.js'
 import { slugify } from '../utils/markdown.js'
+import { loadConfig } from '../utils/config.js'
 
 const vaultPath = process.env.MINDPALACE_PATH ?? './mindpalace'
-const WINDOW_DAYS = 30
-const INPUT_DOMAINS = ['meetings', 'fintech', 'ai', 'work']
 
 interface SourceDoc {
   filename: string
@@ -25,7 +24,7 @@ interface DocExtract {
 
 export { isWithinWindow }
 
-export async function loadDocumentsFromDomains(domains: string[], windowDays = WINDOW_DAYS): Promise<SourceDoc[]> {
+export async function loadDocumentsFromDomains(domains: string[], windowDays = 30): Promise<SourceDoc[]> {
   const results: SourceDoc[] = []
   for (const domain of domains) {
     const dir = join(vaultPath, domain)
@@ -80,26 +79,29 @@ Return ONLY a JSON array. Each element must have:
 - "slug": kebab-case identifier
 - "summary": 2-3 sentences describing the cross-domain connection
 - "keyInsights": exactly 3-5 specific insights, each noting which domain it comes from
-- "meetings": array of source filenames (with domain prefix, e.g. "fintech/banks.md")
+- "meetings": array of source filenames (with domain prefix, e.g. "domain/filename.md")
 
 Prioritise themes that span at least 2 different domains. Only include themes with 3 or more distinct insights. Return [] if insufficient cross-domain material.`
 }
 
-async function extractCrossdomainThemes(extracts: DocExtract[]): Promise<Theme[]> {
+async function extractCrossdomainThemes(extracts: DocExtract[], inputDomains: string[]): Promise<Theme[]> {
   const condensed = extracts
     .map(e => `--- ${e.filename} [${e.domain}] ---\n${e.coreArgument}\n${e.keyInsights.join('\n')}`)
     .join('\n\n')
     // Cap input to ~20k chars to avoid overrunning Sonnet's output token budget
     .slice(0, 20000)
 
-  const raw = await structureWithSonnet(buildSynthesizePrompt(INPUT_DOMAINS), condensed)
+  const raw = await structureWithSonnet(buildSynthesizePrompt(inputDomains), condensed)
   const cleaned = raw.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
   return JSON.parse(cleaned) as Theme[]
 }
 
 export async function runSynthesizePass(): Promise<void> {
+  const config = loadConfig()
+  const INPUT_DOMAINS = config.synthesize.inputDomains
+  const WINDOW_DAYS = config.synthesize.windowDays
   console.log(`Loading documents from last ${WINDOW_DAYS} days across ${INPUT_DOMAINS.join(', ')}...`)
-  const documents = await loadDocumentsFromDomains(INPUT_DOMAINS)
+  const documents = await loadDocumentsFromDomains(INPUT_DOMAINS, WINDOW_DAYS)
 
   if (documents.length < 2) {
     console.log(`Found ${documents.length} document(s) in window — need at least 2. Skipping.`)
@@ -118,7 +120,7 @@ export async function runSynthesizePass(): Promise<void> {
 
   const withInsights = extracts.filter(e => e.keyInsights.length >= 1)
   console.log(`Pass 2: Synthesising cross-domain patterns from ${withInsights.length} extracts...`)
-  const themes = await extractCrossdomainThemes(withInsights)
+  const themes = await extractCrossdomainThemes(withInsights, INPUT_DOMAINS)
   const substantial = themes.filter(t => t.keyInsights.length >= 3)
 
   if (substantial.length === 0) {

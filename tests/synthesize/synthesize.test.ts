@@ -3,12 +3,12 @@ import { buildSynthesizePrompt, isWithinWindow } from '../../src/synthesize/inde
 
 describe('buildSynthesizePrompt', () => {
   it('contains cross-domain instruction', () => {
-    const prompt = buildSynthesizePrompt(['meetings', 'fintech', 'ai', 'work'])
+    const prompt = buildSynthesizePrompt(['meetings', 'ai', 'work'])
     expect(prompt).toContain('cross-domain')
   })
 
   it('includes all input domains', () => {
-    const domains = ['meetings', 'fintech', 'ai', 'work']
+    const domains = ['meetings', 'ai', 'work']
     const prompt = buildSynthesizePrompt(domains)
     domains.forEach(d => expect(prompt).toContain(d))
   })
