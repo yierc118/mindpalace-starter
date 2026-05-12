@@ -2,24 +2,23 @@ import { copyFile } from 'fs/promises'
 import { join, basename } from 'path'
 import { describeImageWithHaiku } from '../utils/haiku.ts'
 import { generateFrontMatter, slugify, today, writeMarkdownFile } from '../utils/markdown.ts'
-import { injectWikilinks } from '../crawl/wikilink.ts'
 import { logIngestion } from '../utils/logger.ts'
 
 const vaultPath = process.env.MINDPALACE_PATH ?? './mindpalace'
 
-const IMAGE_PROMPT = `You are analysing an architecture diagram for a technical knowledge base.
+const IMAGE_PROMPT = `You are analysing an architecture diagram or technical image for a knowledge base.
 Describe what you see as JSON with no other text:
 {
-  "title": "concise descriptive title for this architecture",
-  "summary": "2-3 sentences describing what this architecture does",
+  "title": "concise descriptive title for this image",
+  "summary": "2-3 sentences describing what this shows",
   "components": [{"name": "component name", "role": "what it does"}],
-  "dataFlow": "describe how data moves through the system",
-  "gcpServices": ["list", "of", "GCP", "services", "visible"],
+  "dataFlow": "describe how data or control moves through the system",
+  "technologies": ["list", "of", "technologies", "or", "services", "visible"],
   "tags": ["tag1", "tag2"],
-  "category": "one of: AI and ML, Application development, Big data and analytics, Databases, Networking, Security and compliance, General"
+  "category": "one of: AI and ML, Strategy, Research, Business, Product, Engineering, General"
 }`
 
-export async function ingestImage(imagePath: string, domain: string = 'gcp'): Promise<string> {
+export async function ingestImage(imagePath: string, domain: string): Promise<string> {
   const description = await describeImageWithHaiku(imagePath, IMAGE_PROMPT)
 
   interface ImageStructure {
@@ -27,7 +26,7 @@ export async function ingestImage(imagePath: string, domain: string = 'gcp'): Pr
     summary: string
     components: Array<{ name: string; role: string }>
     dataFlow: string
-    gcpServices: string[]
+    technologies: string[]
     tags: string[]
     category: string
   }
@@ -39,7 +38,6 @@ export async function ingestImage(imagePath: string, domain: string = 'gcp'): Pr
     .join('\n')
 
   const body = `## Summary\n${structured.summary}\n\n## Data Flow\n${structured.dataFlow}\n\n## Components\n${componentsList}`
-  const bodyWithLinks = injectWikilinks(body)
 
   const frontMatter = generateFrontMatter({
     title: structured.title,
@@ -47,16 +45,14 @@ export async function ingestImage(imagePath: string, domain: string = 'gcp'): Pr
     source_type: 'image',
     domain,
     category: structured.category,
-    cloud_provider: domain === 'gcp' ? ['gcp'] : [],
+    cloud_provider: [],
     tags: structured.tags,
     ingested_at: today(),
   })
 
-  const markdown = `${frontMatter}\n\n# ${structured.title}\n\n${bodyWithLinks}\n\n## Source Image\n![](_sources/images/${basename(imagePath)})\n`
+  const markdown = `${frontMatter}\n\n# ${structured.title}\n\n${body}\n\n## Source Image\n![](_sources/images/${basename(imagePath)})\n`
   const slug = slugify(structured.title)
-  const outputPath = domain === 'gcp'
-    ? join(vaultPath, domain, 'images', `${slug}.md`)
-    : join(vaultPath, domain, `${slug}.md`)
+  const outputPath = join(vaultPath, domain, `${slug}.md`)
 
   await writeMarkdownFile(outputPath, markdown)
 

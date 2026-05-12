@@ -2,7 +2,6 @@ import { readFile, copyFile } from 'fs/promises'
 import { join, basename } from 'path'
 import { structureWithSonnet } from '../utils/haiku.ts'
 import { generateFrontMatter, slugify, today, writeMarkdownFile } from '../utils/markdown.ts'
-import { injectWikilinks } from '../crawl/wikilink.ts'
 import { logIngestion } from '../utils/logger.ts'
 
 const vaultPath = process.env.MINDPALACE_PATH ?? './mindpalace'
@@ -24,13 +23,12 @@ export function buildPdfMarkdown(params: {
 }): string {
   const { structured, sourcePath, domain } = params
 
-  const summaryWithLinks = injectWikilinks(structured.overview)
-  const keyArgumentsList = structured.keyArguments.map(p => `- ${injectWikilinks(p)}`).join('\n')
-  const evidenceList = (structured.evidence ?? []).map(e => `- ${injectWikilinks(e)}`).join('\n')
-  const implicationsList = (structured.implications ?? []).map(i => `- ${injectWikilinks(i)}`).join('\n')
+  const keyArgumentsList = structured.keyArguments.map(p => `- ${p}`).join('\n')
+  const evidenceList = (structured.evidence ?? []).map(e => `- ${e}`).join('\n')
+  const implicationsList = (structured.implications ?? []).map(i => `- ${i}`).join('\n')
 
   const body = [
-    `## Overview\n${summaryWithLinks}`,
+    `## Overview\n${structured.overview}`,
     `## Key Arguments\n${keyArgumentsList}`,
     structured.evidence?.length ? `## Evidence & Examples\n${evidenceList}` : '',
     `## Implications\n${implicationsList}`,
@@ -44,7 +42,7 @@ export function buildPdfMarkdown(params: {
     source_type: 'pdf',
     domain,
     category: structured.category,
-    cloud_provider: domain === 'gcp' ? ['gcp'] : [],
+    cloud_provider: [],
     tags: structured.tags,
     ingested_at: today(),
   })
@@ -52,7 +50,7 @@ export function buildPdfMarkdown(params: {
   return `${frontMatter}\n\n# ${structured.title}\n\n${body}\n`
 }
 
-export async function ingestPdf(pdfPath: string, domain: string = 'gcp'): Promise<string> {
+export async function ingestPdf(pdfPath: string, domain: string): Promise<string> {
   // pdf-parse exports a default function: pdfParse(buffer) => Promise<{text, numpages, ...}>
   const { default: pdfParse } = await import('pdf-parse')
   const buffer = await readFile(pdfPath)
@@ -68,7 +66,7 @@ Extract the following as JSON with no other text:
   "evidence": ["concrete examples, data points, or case studies cited"],
   "implications": ["what this means in practice or what it changes"],
   "tags": ["tag1", "tag2"],
-  "category": "one of: AI and ML, Application development, Big data and analytics, Databases, Networking, Security and compliance, Fintech, General"
+  "category": "one of: AI and ML, Strategy, Research, Business, Product, Engineering, General"
 }`
 
   const raw = await structureWithSonnet(structurePrompt, rawText)
@@ -77,10 +75,7 @@ Extract the following as JSON with no other text:
 
   const markdown = buildPdfMarkdown({ structured, sourcePath: pdfPath, domain })
   const slug = slugify(structured.title)
-  // gcp keeps domain/pdfs/ subfolder; all other domains go flat to domain/
-  const outputPath = domain === 'gcp'
-    ? join(vaultPath, domain, 'pdfs', `${slug}.md`)
-    : join(vaultPath, domain, `${slug}.md`)
+  const outputPath = join(vaultPath, domain, `${slug}.md`)
 
   await writeMarkdownFile(outputPath, markdown)
 

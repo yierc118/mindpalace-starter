@@ -1,8 +1,8 @@
 import { join } from 'path'
 import { structureWithHaiku } from '../utils/haiku.js'
 import { generateFrontMatter, slugify, today, writeMarkdownFile } from '../utils/markdown.js'
-import { injectWikilinks } from '../crawl/wikilink.js'
 import { logIngestion } from '../utils/logger.js'
+import { loadConfig } from '../utils/config.ts'
 
 const vaultPath = process.env.MINDPALACE_PATH ?? './mindpalace'
 
@@ -45,30 +45,34 @@ Example: ["product-strategy","ai-tooling","quarterly-planning"]`
 
 export async function formatGranolaTranscript(transcript: GranolaTranscript): Promise<string> {
   const participantList = transcript.participants.map(p => `- ${p}`).join('\n')
-  const bodyWithLinks = injectWikilinks(transcript.rawTranscript)
   const [contentTags, structuredSummary] = await Promise.all([
     generateMeetingTags(transcript),
     transcript.summary ? structureSummary(transcript.title, transcript.summary, transcript.rawTranscript) : Promise.resolve(''),
   ])
 
+  const config = loadConfig()
+  const meetingsDomain = config.domains.includes('meetings') ? 'meetings' : config.defaultDomain
+
   const frontMatter = generateFrontMatter({
     title: transcript.title,
     source: 'granola',
     source_type: 'meeting',
-    domain: 'meetings',
+    domain: meetingsDomain,
     category: 'Meeting transcript',
     cloud_provider: [],
     tags: ['meeting', 'transcript', ...contentTags],
     ingested_at: today(),
   })
 
-  return `${frontMatter}\n\n# ${transcript.title}\n\n**Date:** ${transcript.date}  \n**Participants:**\n${participantList}\n\n${structuredSummary ? `## Summary\n\n${structuredSummary}\n\n` : ''}## Transcript\n${bodyWithLinks}\n`
+  return `${frontMatter}\n\n# ${transcript.title}\n\n**Date:** ${transcript.date}  \n**Participants:**\n${participantList}\n\n${structuredSummary ? `## Summary\n\n${structuredSummary}\n\n` : ''}## Transcript\n${transcript.rawTranscript}\n`
 }
 
 export async function saveGranolaTranscript(transcript: GranolaTranscript): Promise<string> {
   const markdown = await formatGranolaTranscript(transcript)
   const slug = `${transcript.date}-${slugify(transcript.title)}`
-  const outputPath = join(vaultPath, 'meetings', `${slug}.md`)
+  const config = loadConfig()
+  const meetingsDomain = config.domains.includes('meetings') ? 'meetings' : config.defaultDomain
+  const outputPath = join(vaultPath, meetingsDomain, `${slug}.md`)
 
   await writeMarkdownFile(outputPath, markdown)
   await logIngestion({

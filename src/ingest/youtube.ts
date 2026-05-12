@@ -10,7 +10,6 @@ interface VideoStructure {
   implications: string[]
 }
 import { generateFrontMatter, slugify, today, writeMarkdownFile } from '../utils/markdown.js'
-import { injectWikilinks } from '../crawl/wikilink.js'
 import { logIngestion } from '../utils/logger.js'
 
 const vaultPath = process.env.MINDPALACE_PATH ?? './mindpalace'
@@ -133,7 +132,7 @@ Return ONLY valid JSON:
     source_type: 'video',
     domain,
     category: 'YouTube video',
-    cloud_provider: domain === 'gcp' ? ['gcp'] : [],
+    cloud_provider: [],
     tags,
     ingested_at: today(),
     channel: video.channel,
@@ -150,12 +149,10 @@ Return ONLY valid JSON:
     structured.implications?.length ? `## Implications\n${structured.implications.map(i => `- ${i}`).join('\n')}` : '',
     `## My Notes\n`,
     `## Related\n`,
-    `## Full Transcript\n${injectWikilinks(video.transcriptText)}`,
+    `## Full Transcript\n${video.transcriptText}`,
   ].filter(Boolean).join('\n\n')
 
-  const outputPath = domain === 'gcp'
-    ? join(vaultPath, domain, 'video', `${slugify(video.title)}.md`)
-    : join(vaultPath, domain, `${slugify(video.title)}.md`)
+  const outputPath = join(vaultPath, domain, `${slugify(video.title)}.md`)
   await writeMarkdownFile(outputPath, `${frontMatter}\n\n${body}\n`)
 
   await logIngestion({
