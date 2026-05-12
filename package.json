@@ -1,0 +1,43 @@
+{
+  "name": "mindpalace",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "crawl": "node --env-file=.env --import tsx/esm src/crawl/index.ts",
+    "ingest": "node --env-file=.env --import tsx/esm src/ingest/watcher.ts",
+    "ingest-granola": "node --env-file=.env --import tsx/esm src/ingest/granola.ts",
+    "sync-supabase": "node --env-file=.env --import tsx/esm src/index/supabase.ts",
+    "index-vault": "node --env-file=.env --import tsx/esm src/index/index.ts",
+    "index": "npm run index-vault && npm run sync-supabase",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "mcp:stdio": "node --env-file=.env --import tsx/esm src/mcp/server.ts",
+    "mcp:daemon": "node --env-file=.env --import tsx/esm src/mcp/server.ts --http",
+    "scheduler": "node --env-file=.env --import tsx/esm src/scheduler/index.ts",
+    "absorb": "node --env-file=.env --import tsx/esm src/absorb/index.ts",
+    "synthesize": "node --env-file=.env --import tsx/esm src/synthesize/index.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "@google/generative-ai": "^0.24.0",
+    "@mendable/firecrawl-js": "^1.4.0",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@supabase/supabase-js": "^2.49.0",
+    "chokidar": "^3.6.0",
+    "express": "^5.2.1",
+    "googleapis": "^171.4.0",
+    "node-cron": "^4.2.1",
+    "pdf-parse": "^1.1.1",
+    "youtube-transcript": "^1.3.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.0.0",
+    "@types/node-cron": "^3.0.11",
+    "@types/pdf-parse": "^1.1.4",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0"
+  }
+}

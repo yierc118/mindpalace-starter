@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "mindpalace": {
+      "command": "node",
+      "args": [
+        "--env-file=.env",
+        "--import", "tsx/esm",
+        "src/mcp/server.ts"
+      ],
+      "cwd": "."
+    }
+  }
+}

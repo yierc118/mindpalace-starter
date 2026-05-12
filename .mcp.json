@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "mindpalace": {
+      "command": "/usr/local/bin/node",
+      "args": [
+        "--env-file=.env",
+        "--import", "tsx/esm",
+        "/Users/yiercao/Vibe_Coding/Personal_Wiki/src/mcp/server.ts"
+      ]
+    }
+  }
+}
