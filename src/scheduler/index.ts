@@ -8,7 +8,7 @@ console.log('Mindpalace scheduler starting (timezone: Asia/Hong_Kong)')
 
 // 1st of each month at 00:00 HKT
 cron.schedule('0 0 1 * *', async () => {
-  console.log(`[scheduler] ${new Date().toISOString()} — triggering gcp-crawl`)
+  console.log(`[scheduler] ${new Date().toISOString()} — triggering web-crawl`)
   await runCrawlJob()
 }, { timezone: 'Asia/Hong_Kong' })
 
@@ -31,7 +31,7 @@ cron.schedule('0 8 * * 4', async () => {
 }, { timezone: 'Asia/Hong_Kong' })
 
 console.log('Jobs scheduled:')
-console.log('  gcp-crawl       — 1st of each month 00:00 HKT')
+console.log('  web-crawl       — 1st of each month 00:00 HKT')
 console.log('  granola-sync    — daily 07:00 HKT')
 console.log('  absorb-pass     — weekly Mon 08:00 HKT')
 console.log('  synthesize-pass — weekly Thu 08:00 HKT')

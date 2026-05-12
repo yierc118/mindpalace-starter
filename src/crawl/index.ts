@@ -1,10 +1,10 @@
 import FirecrawlApp from '@mendable/firecrawl-js'
 import { join } from 'path'
+import { fileURLToPath } from 'url'
 import { writeMarkdownFile, generateFrontMatter, slugify, today } from '../utils/markdown.ts'
-import { injectWikilinks } from './wikilink.ts'
 import { logIngestion } from '../utils/logger.ts'
+import { loadConfig } from '../utils/config.ts'
 
-const GCP_ARCH_URL = 'https://cloud.google.com/architecture'
 const vaultPath = process.env.MINDPALACE_PATH ?? './mindpalace'
 
 interface CrawledPage {
@@ -17,16 +17,28 @@ interface CrawledPage {
   }
 }
 
-async function crawlGcpArchitectureCenter(): Promise<void> {
+async function crawlSite(): Promise<void> {
+  const config = loadConfig()
+
+  if (!config.crawl) {
+    console.log('No crawl config found in mindpalace.config.json.')
+    console.log('Add a "crawl" block with url, domain, and limit to enable this command.')
+    console.log('Example:')
+    console.log('  "crawl": { "url": "https://docs.example.com", "domain": "ai", "limit": 500 }')
+    return
+  }
+
+  const { url: crawlUrl, domain, limit } = config.crawl
+
   const apiKey = process.env.FIRECRAWL_API_KEY
   if (!apiKey) throw new Error('FIRECRAWL_API_KEY is not set in environment')
 
   const app = new FirecrawlApp({ apiKey })
 
-  console.log('Starting crawl of GCP Architecture Center...')
+  console.log(`Starting crawl of ${crawlUrl} into domain "${domain}"...`)
 
-  const crawlResult = await app.crawlUrl(GCP_ARCH_URL, {
-    limit: 500,
+  const crawlResult = await app.crawlUrl(crawlUrl, {
+    limit,
     scrapeOptions: {
       formats: ['markdown'],
       onlyMainContent: true,
@@ -40,33 +52,32 @@ async function crawlGcpArchitectureCenter(): Promise<void> {
   const pages = crawlResult.data as CrawledPage[]
   console.log(`Crawled ${pages.length} pages`)
 
+  // Crawled content goes into domain/web/ to avoid flooding the domain root with hundreds of files
+  const outputDir = join(vaultPath, domain, 'web')
+
   let saved = 0
   for (const page of pages) {
     try {
       const pageUrl = page.url ?? page.metadata?.sourceURL
       const pageMarkdown = page.markdown ?? ''
       if (!pageMarkdown.trim()) continue
-      // skip non-English localized pages
-      if (pageUrl && /[?&]hl=/.test(pageUrl) && !/[?&]hl=en(&|$)/.test(pageUrl)) continue
 
       const title = page.metadata?.title ?? 'Untitled'
       const slug = slugify(title)
-      const outputPath = join(vaultPath, 'gcp', 'web', `${slug}.md`)
-
-      const contentWithWikilinks = injectWikilinks(pageMarkdown)
+      const outputPath = join(outputDir, `${slug}.md`)
 
       const frontMatter = generateFrontMatter({
         title,
         source: pageUrl,
         source_type: 'web',
-        domain: 'gcp',
-        category: inferCategory(pageUrl ?? ''),
-        cloud_provider: ['gcp'],
-        tags: extractTags(pageMarkdown),
+        domain,
+        category: 'General',
+        cloud_provider: [],
+        tags: [],
         ingested_at: today(),
       })
 
-      const fullContent = `${frontMatter}\n\n# ${title}\n\n${contentWithWikilinks}`
+      const fullContent = `${frontMatter}\n\n# ${title}\n\n${pageMarkdown}`
       await writeMarkdownFile(outputPath, fullContent)
       saved++
     } catch (error) {
@@ -76,38 +87,15 @@ async function crawlGcpArchitectureCenter(): Promise<void> {
 
   await logIngestion({
     operation: 'web-crawl',
-    source: GCP_ARCH_URL,
-    output: 'mindpalace/gcp/web/',
+    source: crawlUrl,
+    output: `${domain}/web/`,
     itemsProcessed: saved,
   })
 
-  console.log(`Saved ${saved} pages to mindpalace/gcp/web/`)
+  console.log(`Saved ${saved} pages to ${domain}/web/`)
 }
 
-function inferCategory(url: string): string {
-  const segments = url.replace('https://cloud.google.com/architecture/', '').split('/')
-  const categoryMap: Record<string, string> = {
-    'ai-ml': 'AI and ML',
-    'application-development': 'Application development',
-    'big-data-analytics': 'Big data and analytics',
-    'databases': 'Databases',
-    'hybrid-multicloud': 'Hybrid and multicloud',
-    'migration': 'Migration',
-    'monitoring': 'Monitoring and logging',
-    'networking': 'Networking',
-    'reliability': 'Reliability and DR',
-    'security': 'Security and compliance',
-  }
-  return categoryMap[segments[0]] ?? 'General'
-}
-
-function extractTags(markdown: string): string[] {
-  const serviceMatches = markdown.match(/\b(BigQuery|Pub\/Sub|Cloud Run|Cloud Storage|Dataflow|Vertex AI|GKE|Firestore|Cloud SQL|Spanner)\b/g)
-  return [...new Set(serviceMatches?.map(s => s.toLowerCase().replace(/\//g, '-').replace(/\s+/g, '-')) ?? [])]
-    .slice(0, 10)
-}
-
-crawlGcpArchitectureCenter().catch(err => {
+crawlSite().catch(err => {
   console.error(err)
   process.exit(1)
 })
